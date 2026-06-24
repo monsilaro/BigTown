@@ -1,0 +1,16 @@
+# CMake build output (raylib is fetched here too)
+game/build/
+build/
+
+# raylib FetchContent cache, if ever placed elsewhere
+**/_deps/
+
+# editor / OS
+.vs/
+*.user
+.DS_Store
+Thumbs.db
+
+# stray run artifacts (screenshots are kept under docs/ explicitly)
+game/shot.png
+*.log
