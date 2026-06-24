@@ -1,8 +1,28 @@
-# Handoff 2 "Ville Vivante" — Status: SHIPPED
+# Handoff 2 "Ville Vivante" — Status: SHIPPED, then made PLAYABLE
 
-Phase 3 implemented in `game/`. The city-growth visualizer **replaces** the Phase-1 harvest
-runtime (`game.exe` launches straight into Growth; no mode toggle). Ported 1:1 from the
-`Phase 3 - Ville Vivante.dc.html` reference, CPU-faithful (no shaders).
+Phase 3 implemented in `game/`, then **turned into a real playable game** (user follow-up):
+the passive timeline visualizer became a **zoning city-builder**. The renderer + building specs are
+reused; the era tier ramp is now an *earned* reward instead of a scrubbed timeline.
+
+## Now a game (city-builder)
+- **Loop**: paint roads + R/C/I zones with the mouse → zoned tiles next to a road **develop** into
+  buildings → **coins/income** gate growth → **population unlocks the eras** (Age I flat → Age IV
+  dusk skyline) → **goal**: reach Age IV Métropole (pop ≥ 2000), then endless.
+- **Files**: `Game.h/.cpp` (grid/tools/economy/develop/eras/save-load), `GameConfig.h` (tunables),
+  `CityGen` split into `genTerrain` + public building factory (`specFor`/`makeTall`/`Rng`),
+  `CityRender::renderGame` (terrain → roads → zone overlays → developed buildings at era tier →
+  ambiance), `main.cpp` interactive loop (tools 1-5, drag-build, toolbar, HUD, F5/F9 save/load,
+  Space pause, win banner), `game_test.cpp` headless.
+- **Controls**: `1` Route · `2` Resid · `3` Comm · `4` Indus · `5` Démolir · left-click/drag build ·
+  `F5`/`F9` save/load · `Space` pause.
+- **Verified**: `gametest` PASS (develop → 420 buildings, pop 6674, income 1399/s, era 3, bulldoze +
+  save/load roundtrip). `game --shot` → `docs/screenshots/game-age{1..4}.png` (same city, the 4 earned
+  render tiers). Live loop stable. Phase-1 `simtest` still PASS.
+
+---
+
+## (original Phase 3 visualizer — superseded by the game above)
+Ported 1:1 from the `Phase 3 - Ville Vivante.dc.html` reference, CPU-faithful (no shaders).
 
 ## Delivered
 - **`CityGen` (`src/CityGen.h/.cpp`)** — deterministic generator: mulberry32 PRNG, NF terrain

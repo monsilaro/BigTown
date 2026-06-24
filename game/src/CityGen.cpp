@@ -7,17 +7,7 @@
 
 namespace CityGen {
 
-// ---- mulberry32 PRNG (ported 1:1 from reference line 143) ----
-struct Rng {
-    uint32_t a;
-    explicit Rng(uint32_t s) : a(s) {}
-    float operator()() {
-        a = a + 0x6D2B79F5u;
-        uint32_t t = (a ^ (a >> 15)) * (1u | a);
-        t = (t + ((t ^ (t >> 7)) * (61u | t))) ^ t;
-        return (float)((double)((t ^ (t >> 14))) / 4294967296.0);
-    }
-};
+// Rng (mulberry32) now lives in CityGen.h so the game can hold one.
 
 // ---- value noise (same form as Phase 1) ----
 static uint32_t hashu(int x, int y, int s) {
@@ -83,11 +73,7 @@ static const char* zone(int x, int y, int cx, int cy, double maxD) {
     return "resid";
 }
 
-struct Spec {
-    int fw, fh; float height;
-    int roof[3], wall[3], winCol[3];
-    int cap; Prop prop; bool win;
-};
+// Spec now lives in CityGen.h (public building factory).
 
 static void setc(int d[3], int a, int b, int c) { d[0] = a; d[1] = b; d[2] = c; }
 static void jit(int out[3], const int base[3], Rng& r, double amp) {
@@ -96,7 +82,7 @@ static void jit(int out[3], const int base[3], Rng& r, double amp) {
 }
 
 // district ∈ {downtown,indus,barn,resid}. r() call order matches the reference exactly.
-static Spec specFor(const char* d, Rng& r) {
+Spec specFor(const char* d, Rng& r) {
     Spec s{};
     auto pick2 = [&](const int (*arr)[2], int n, int& a, int& b) {
         int i = (int)std::floor(r() * n); a = arr[i][0]; b = arr[i][1];
@@ -144,7 +130,7 @@ static Spec specFor(const char* d, Rng& r) {
     return s;
 }
 
-static Tall mkB(int x, int y, const Spec& sp, float tb, int TS) {
+Tall makeTall(int x, int y, const Spec& sp, int TS, float tb) {
     Tall b{};
     b.isTree = false; b.x = x; b.y = y; b.fw = sp.fw; b.fh = sp.fh;
     b.height = sp.height;
@@ -244,7 +230,7 @@ CityWorld gen(uint32_t seed, int W, int H, int TS, float cap) {
             }
             if (nearRoad(x, y) && r() < 0.14) {
                 Spec sp = specFor("barn", r);
-                if (fits(x, y, sp.fw, sp.fh)) { place(x, y, sp.fw, sp.fh); builds.push_back(mkB(x, y, sp, tb0, TS)); continue; }
+                if (fits(x, y, sp.fw, sp.fh)) { place(x, y, sp.fw, sp.fh); builds.push_back(makeTall(x, y, sp, TS, tb0)); continue; }
             }
             world.fields.push_back({ x, y, tb0 }); occ[y * W + x] = 1; continue;
         }
@@ -263,7 +249,7 @@ CityWorld gen(uint32_t seed, int W, int H, int TS, float cap) {
         float tb = tb0;
         if (std::string_view(z) == "downtown") tb = (float)(0.72 + r() * 0.25);
         else if (std::string_view(z) == "indus") tb = std::max(tb0, (float)(0.42 + r() * 0.18));
-        builds.push_back(mkB(x, y, sp, tb, TS));
+        builds.push_back(makeTall(x, y, sp, TS, tb));
     }
 
     // ---- tall list (buildings + trees), back-to-front ----
@@ -287,6 +273,49 @@ CityWorld gen(uint32_t seed, int W, int H, int TS, float cap) {
 
 void unload(CityWorld& w) {
     if (w.terrain.id) { UnloadTexture(w.terrain); w.terrain.id = 0; }
+}
+
+// ---- Game-mode terrain + factory ----
+
+Terrain genTerrain(uint32_t seed, int W, int H, int TS, bool bake) {
+    (void)seed; // terrain shape is noise-based (deterministic), seed reserved for variants
+    Terrain T; T.W = W; T.H = H; T.TS = TS; T.cx = W >> 1; T.cy = H >> 1;
+    T.terr.assign(W * H, (uint8_t)Terr::Grass);
+    double maxD = std::hypot((double)T.cx, (double)T.cy);
+    for (int y = 0; y < H; ++y) for (int x = 0; x < W; ++x) {
+        Terr t = Terr::Grass;
+        double lakeR = W * 0.1 + (vnoise(x * 0.3, y * 0.3, 2) - 0.5) * 3;
+        bool lake = std::hypot(x - W * 0.12, y - H * 0.2) < lakeR;
+        bool harbor = x > W * 0.84 && y > H * 0.72;
+        if (lake || harbor) t = Terr::Water;
+        else {
+            double d = std::hypot((double)(x - T.cx), (double)(y - T.cy));
+            if (d > maxD * 0.66 && vnoise(x * 0.3, y * 0.3, 5) > 0.5) t = Terr::Forest;
+        }
+        T.terr[y * W + x] = (uint8_t)t;
+    }
+    if (bake) {
+        Image img = GenImageColor(W * TS, H * TS, BLACK);
+        for (int py = 0; py < H * TS; ++py) for (int px = 0; px < W * TS; ++px) {
+            int tx = px / TS, ty = py / TS;
+            int cr, cg, cb; terrainColor((Terr)T.terr[ty * W + tx], px, py, cr, cg, cb);
+            ImageDrawPixel(&img, px, py, Color{ (unsigned char)cr, (unsigned char)cg, (unsigned char)cb, 255 });
+        }
+        T.tex = LoadTextureFromImage(img);
+        UnloadImage(img);
+        SetTextureFilter(T.tex, TEXTURE_FILTER_POINT);
+    }
+    return T;
+}
+
+void unloadTerrain(Terrain& t) {
+    if (t.tex.id) { UnloadTexture(t.tex); t.tex.id = 0; }
+}
+
+bool isBuildable(const Terrain& t, int x, int y) {
+    if (x < 0 || y < 0 || x >= t.W || y >= t.H) return false;
+    Terr c = (Terr)t.terr[y * t.W + x];
+    return c == Terr::Grass || c == Terr::Dirt;
 }
 
 } // namespace CityGen

@@ -17,14 +17,24 @@ FetchContent_Declare(
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(raylib)
 
-# Phase 3 "Ville Vivante" — the city-growth visualizer is the game runtime now.
+# The playable city-builder (zoning + economy + earned era render tiers).
 add_executable(game
   src/main.cpp
   src/CityGen.cpp
   src/CityRender.cpp
+  src/Game.cpp
 )
 target_include_directories(game PRIVATE external src)
 target_link_libraries(game PRIVATE raylib)
+
+# Headless game-logic test (no window): develop/economy/eras/bulldoze/save-load.
+add_executable(gametest
+  src/game_test.cpp
+  src/Game.cpp
+  src/CityGen.cpp
+)
+target_include_directories(gametest PRIVATE external src)
+target_link_libraries(gametest PRIVATE raylib)
 
 # Headless simulation test (no window): Phase-1 A* harvest->deposit regression.
 # (Phase-1 sources are kept and still exercised here even though `game` no longer runs them.)

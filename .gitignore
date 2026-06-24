@@ -14,3 +14,8 @@ Thumbs.db
 # stray run artifacts (screenshots are kept under docs/ explicitly)
 game/shot.png
 *.log
+
+# game save + test artifacts
+game/bigtown_save.txt
+game/test_save.txt
+*_save.txt

@@ -1,14 +1,14 @@
 # bigtown
 
-A procedurally-rendered city game in **C++20 / raylib 5.5**. The current runtime (Phase 3,
-"Ville Vivante") is a **timeline-driven city-growth visualizer**: a deterministic city builds
-itself outward — roads grow in rings, districts auto-specialize, the skyline rises last — and the
-**renderer levels up each era** (Age I flat pixels → Age IV cinematic dusk skyline). All art is
-procedural; no asset files.
+A procedurally-rendered **city-builder** in **C++20 / raylib 5.5**. You paint roads and R/C/I
+zones; zoned tiles next to a road **develop on their own** into buildings; an **economy**
+(coins + income/tick) gates expansion; and **population milestones unlock the eras** — so the
+renderer's glow-up (Age I flat pixels → Age IV cinematic dusk skyline) is *earned*. **Goal:** reach
+Age IV Métropole (pop ≥ 2000), then keep playing. All art is procedural; no asset files.
 
 This repo is **handoff-driven**: each `Claude Design` handoff lands a self-contained spec under
-`handoffs/`, and the implementation lives in `game/`. Phase 3 replaced Phase 1's harvest sim as
-the runtime; Phase-1's A\*-citizen code is kept for regression (`simtest`) and history.
+`handoffs/`, and the implementation lives in `game/`. The game grew from Phase 3's "Ville Vivante"
+renderer (handoff-2); Phase-1's A\*-citizen sim is kept for regression (`simtest`) and history.
 
 ## Structure
 
@@ -23,11 +23,11 @@ bigtown/
 ├── game/                          ← the implementation
 │   ├── CMakeLists.txt
 │   ├── external/FastNoiseLite.h   ← vendored single-header noise
-│   ├── src/                       ← runtime: CityGen, CityRender, Timeline, main
+│   ├── src/                       ← game: Game, GameConfig, CityGen, CityRender, main, game_test
 │   │                                regression-only: World, Pathfind, Buildings, Citizens, TextureGen, sim_test
 │   └── build/                     ← CMake build dir (generated, gitignored)
 └── docs/
-    └── screenshots/               ← phase1.png · phase3-age{1..4}.png (the tier ramp)
+    └── screenshots/               ← phase1.png · phase3-age{1..4}.png · game-age{1..4}.png (earned glow-up)
 ```
 
 ## Build & run (Windows, MSVC)
@@ -41,14 +41,17 @@ cmake --build build --config Release
 
 First configure fetches + builds raylib 5.5 via CMake FetchContent (~3 min, one time).
 
-`game.exe` opens the city-growth timeline (auto-plays ~18 s). **Controls:** `Space` play/pause ·
-`R` replay · `←/→` scrub · drag the bottom timeline bar.
+**How to play:** pick a tool — `1` Route, `2` Resid, `3` Comm, `4` Indus, `5` Démolir (or click the
+toolbar) — then left-click/drag on the map to build. Zones must touch a road to develop. Residential
+grows population (unlocks eras), commercial/industrial generate income. `F5`/`F9` save/load,
+`Space` pause. Reach pop 2000 → **Métropole** (Age IV).
 
 ## Verify
 
 ```sh
 cd game
-./build/Release/game.exe --shot    # renders Age I–IV PNGs (phase3-age{1..4}.png) then exits
+./build/Release/gametest.exe       # headless: develop + economy + eras + bulldoze + save/load, exit 0 = PASS
+./build/Release/game.exe --shot    # renders the city at the 4 era tiers (game-age{1..4}.png) then exits
 ./build/Release/simtest.exe        # Phase-1 regression: citizens harvest+deposit, exit 0 = PASS
 ```
 

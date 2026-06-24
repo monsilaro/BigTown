@@ -1,7 +1,11 @@
 #include "CityRender.h"
 #include "Config.h"
+#include "Game.h"
+#include "GameConfig.h"
 #include "raylib.h"
 #include <cmath>
+#include <vector>
+#include <algorithm>
 
 namespace CityRender {
 
@@ -176,6 +180,58 @@ void render(const CityGen::CityWorld& w, float t, float tier, float now, int ox,
         if (o.isTree) drawTree(px, py, k, tier, now);
         else          drawBuilding(px, py, (float)o.fw * w.TS, (float)o.fh * w.TS, o, k, tier, now);
     }
+    ambiance(tier);
+}
+
+// ---- game-mode rendering ----
+
+static void drawRoadCell(int x, int y, int TS, float tier, bool av, int ox, int oy) {
+    float px = ox + x * TS, py = oy + y * TS;
+    R(px, py, TS, TS, tier >= 3 ? rgb3(71, 75, 82) : rgb3(77, 81, 88));
+    if (tier >= 2) {
+        R(px, py, TS, 1, rgba(0, 0, 0, 0.12)); R(px, py, 1, TS, rgba(0, 0, 0, 0.12));
+        if (av) R(px + 3, py + (TS >> 1), TS - 6, 1, rgba(206, 180, 90, 0.7));
+    }
+}
+
+static void drawZoneCell(int x, int y, int TS, Cell z, int ox, int oy) {
+    float px = ox + x * TS, py = oy + y * TS;
+    Color c;
+    if (z == Cell::ZoneR) c = rgba(90, 175, 95, 0.34);
+    else if (z == Cell::ZoneC) c = rgba(86, 130, 205, 0.34);
+    else c = rgba(206, 174, 70, 0.34); // ZoneI
+    R(px + 1, py + 1, TS - 2, TS - 2, c);
+    // little corner ticks so empty zones read as "pending development"
+    R(px + 2, py + 2, 2, 2, rgba(255, 255, 255, 0.25));
+}
+
+void renderGame(const Game& g, float now, int ox, int oy) {
+    const int W = g.W(), H = g.H(), TS = g.terr.TS;
+    const float tier = g.tier();
+    DrawTexture(g.terr.tex, ox, oy, WHITE);
+
+    // roads then zone overlays
+    for (int y = 0; y < H; ++y) for (int x = 0; x < W; ++x) {
+        Cell c = g.at(x, y);
+        if (c == Cell::Road) drawRoadCell(x, y, TS, tier, (x == g.terr.cx || y == g.terr.cy), ox, oy);
+        else if (c == Cell::ZoneR || c == Cell::ZoneC || c == Cell::ZoneI) drawZoneCell(x, y, TS, c, ox, oy);
+    }
+
+    // developed buildings, back-to-front
+    std::vector<int> order;
+    order.reserve(g.buildings.size());
+    for (int i = 0; i < (int)g.buildings.size(); ++i)
+        if (g.binfo[i].alive) order.push_back(i);
+    std::sort(order.begin(), order.end(),
+              [&](int a, int b) { return g.buildings[a].baseY < g.buildings[b].baseY; });
+    for (int i : order) {
+        const Tall& b = g.buildings[i];
+        float a = g.binfo[i].growT / GC::POPIN; if (a > 1) a = 1; if (a < 0) a = 0;
+        float k = 1.0f - (1.0f - a) * (1.0f - a) * (1.0f - a); // easeOut
+        float px = ox + (float)b.x * TS, py = oy + (float)b.y * TS;
+        drawBuilding(px, py, (float)b.fw * TS, (float)b.fh * TS, b, k, tier, now);
+    }
+
     ambiance(tier);
 }
 
