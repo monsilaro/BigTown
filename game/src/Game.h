@@ -3,8 +3,11 @@
 #include <vector>
 #include <cstdint>
 #include "CityGen.h"
+#include "GameConfig.h"
 
-enum class Tool : int { Road, ZoneR, ZoneC, ZoneI, Bulldoze, COUNT };
+// Expansion is by clickable LOT (a BLK x BLK block bounded by auto-laid roads),
+// not tile-by-tile. Tools pick which zone a clicked lot becomes.
+enum class Tool : int { ZoneR, ZoneC, ZoneI, Bulldoze, COUNT };
 enum class Cell : uint8_t { Empty, Road, ZoneR, ZoneC, ZoneI, Building };
 
 struct BInfo {
@@ -40,9 +43,16 @@ public:
 
     void init(CityGen::Terrain&& t);
 
-    // Apply a tool to one tile. Returns true if it changed state (and charged).
-    // On failure (e.g. not enough coins) returns false and sets *msg.
-    bool apply(Tool tool, int x, int y, const char** msg);
+    // ---- lot (block) grid ----
+    int blocksX() const { return (terr.W + GC::BLK_STRIDE - 1) / GC::BLK_STRIDE; }
+    int blocksY() const { return (terr.H + GC::BLK_STRIDE - 1) / GC::BLK_STRIDE; }
+    void blockOf(int tileX, int tileY, int& bx, int& by) const { bx = tileX / GC::BLK_STRIDE; by = tileY / GC::BLK_STRIDE; }
+    bool blockHasContent(int bx, int by) const;     // any zone/building in the lot
+    int  blockBuildable(int bx, int by) const;      // count of buildable tiles in the lot
+
+    // Claim/zone (or bulldoze) a whole lot in one click. Returns true if it changed
+    // state (and charged). On failure sets *msg.
+    bool applyBlock(Tool tool, int bx, int by, const char** msg);
 
     void update(float dt);
     float tier() const { return 1.0f + (float)era; }
@@ -54,9 +64,11 @@ public:
 
 private:
     int idx(int x, int y) const { return y * terr.W + x; }
-    bool roadAdjacent(int x, int y) const;
+    void blockBounds(int bx, int by, int& x0, int& y0, int& x1, int& y1) const;
+    void layGutter(int x, int y);
     bool fitZone(int x, int y, int fw, int fh, Cell zone) const;
     void developTile(int x, int y);
+    void clearTile(int x, int y);                   // remove building/zone -> Empty
     void removeBuildingAt(int x, int y);
     void recomputeEra();
 };

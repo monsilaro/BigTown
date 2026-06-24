@@ -1,10 +1,11 @@
 # bigtown
 
-A procedurally-rendered **city-builder** in **C++20 / raylib 5.5**. You paint roads and R/C/I
-zones; zoned tiles next to a road **develop on their own** into buildings; an **economy**
-(coins + income/tick) gates expansion; and **population milestones unlock the eras** — so the
-renderer's glow-up (Age I flat pixels → Age IV cinematic dusk skyline) is *earned*. **Goal:** reach
-Age IV Métropole (pop ≥ 2000), then keep playing. All art is procedural; no asset files.
+A procedurally-rendered **city-builder** in **C++20 / raylib 5.5**. The map is a grid of **lots**;
+pick a zone (R/C/I) and **click a lot** to claim it — roads lay themselves around it and the lot
+**develops on its own** into buildings. An **economy** (coins + income/tick) gates expansion, and
+**population milestones unlock the eras** — so the renderer's glow-up (Age I flat pixels → Age IV
+cinematic dusk skyline) is *earned*. **Goal:** reach Age IV Métropole (pop ≥ 2000), then keep
+playing. All art is procedural; no asset files.
 
 This repo is **handoff-driven**: each `Claude Design` handoff lands a self-contained spec under
 `handoffs/`, and the implementation lives in `game/`. The game grew from Phase 3's "Ville Vivante"
@@ -41,10 +42,10 @@ cmake --build build --config Release
 
 First configure fetches + builds raylib 5.5 via CMake FetchContent (~3 min, one time).
 
-**How to play:** pick a tool — `1` Route, `2` Resid, `3` Comm, `4` Indus, `5` Démolir (or click the
-toolbar) — then left-click/drag on the map to build. Zones must touch a road to develop. Residential
-grows population (unlocks eras), commercial/industrial generate income. `F5`/`F9` save/load,
-`Space` pause. Reach pop 2000 → **Métropole** (Age IV).
+**How to play:** pick a zone — `1` Resid, `2` Comm, `3` Indus, `4` Démolir (or click the toolbar) —
+then **click a lot** on the map to claim it (drag to claim several). Roads auto-lay around each lot.
+Residential grows population (unlocks eras); commercial/industrial generate income. `F5`/`F9`
+save/load, `Space` pause. Reach pop 2000 → **Métropole** (Age IV).
 
 ## Verify
 

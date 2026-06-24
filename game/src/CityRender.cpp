@@ -217,6 +217,17 @@ void renderGame(const Game& g, float now, int ox, int oy) {
         else if (c == Cell::ZoneR || c == Cell::ZoneC || c == Cell::ZoneI) drawZoneCell(x, y, TS, c, ox, oy);
     }
 
+    // faint outlines on empty claimable lots (so the clickable grid reads)
+    for (int by = 0; by < g.blocksY(); ++by) for (int bx = 0; bx < g.blocksX(); ++bx) {
+        if (g.blockHasContent(bx, by) || g.blockBuildable(bx, by) == 0) continue;
+        int x0 = bx * GC::BLK_STRIDE, y0 = by * GC::BLK_STRIDE;
+        int bw = GC::BLK, bh = GC::BLK;
+        if (x0 + bw > W) bw = W - x0;
+        if (y0 + bh > H) bh = H - y0;
+        DrawRectangleLinesEx(Rectangle{ (float)(ox + x0 * TS), (float)(oy + y0 * TS),
+                                        (float)(bw * TS), (float)(bh * TS) }, 1, rgba(255, 255, 255, 0.10));
+    }
+
     // developed buildings, back-to-front
     std::vector<int> order;
     order.reserve(g.buildings.size());

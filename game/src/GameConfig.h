@@ -8,11 +8,15 @@ constexpr int  MAP_W = 60, MAP_H = 28, TS = 18;   // 1080 x 504, centered
 
 constexpr long START_COINS = 1500;
 
-// placement costs (coins)
-constexpr int COST_ROAD = 8, COST_R = 24, COST_C = 60, COST_I = 48, COST_BULLDOZE = 4;
+// ---- block (lot) grid: click a whole lot to expand, no tile-by-tile painting ----
+constexpr int BLK = 3;          // a lot is BLK x BLK tiles
+constexpr int BLK_STRIDE = 4;   // BLK + 1 road gutter between lots
 
-// a zoned tile next to a road develops after this many seconds
-constexpr float GROW_DELAY = 2.5f;
+// cost to claim/zone one lot (folds in the auto-laid gutter roads)
+constexpr int COST_R = 60, COST_C = 160, COST_I = 120, COST_BULLDOZE = 8;
+
+// a zoned tile develops after this many seconds (lots are road-bounded by design)
+constexpr float GROW_DELAY = 2.0f;
 
 // per developed building, by zone
 constexpr int R_POP = 20, R_INC = 1;

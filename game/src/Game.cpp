@@ -9,7 +9,6 @@ using CityGen::Spec;
 // ---- tool / zone helpers ----
 int Game::costOf(Tool t) {
     switch (t) {
-        case Tool::Road:     return GC::COST_ROAD;
         case Tool::ZoneR:    return GC::COST_R;
         case Tool::ZoneC:    return GC::COST_C;
         case Tool::ZoneI:    return GC::COST_I;
@@ -48,13 +47,36 @@ void Game::init(CityGen::Terrain&& t) {
     population = 0; income = 0; era = 0; won = false; tickAcc = 0;
 }
 
-bool Game::roadAdjacent(int x, int y) const {
-    const int W = terr.W;
-    if (x > 0       && cell[idx(x - 1, y)] == Cell::Road) return true;
-    if (x < W - 1   && cell[idx(x + 1, y)] == Cell::Road) return true;
-    if (y > 0       && cell[idx(x, y - 1)] == Cell::Road) return true;
-    if (y < terr.H - 1 && cell[idx(x, y + 1)] == Cell::Road) return true;
+void Game::blockBounds(int bx, int by, int& x0, int& y0, int& x1, int& y1) const {
+    x0 = bx * GC::BLK_STRIDE; y0 = by * GC::BLK_STRIDE;
+    x1 = x0 + GC::BLK - 1;    y1 = y0 + GC::BLK - 1;
+    if (x1 >= terr.W) x1 = terr.W - 1;
+    if (y1 >= terr.H) y1 = terr.H - 1;
+}
+
+int Game::blockBuildable(int bx, int by) const {
+    int x0, y0, x1, y1; blockBounds(bx, by, x0, y0, x1, y1);
+    int n = 0;
+    for (int y = y0; y <= y1; ++y)
+        for (int x = x0; x <= x1; ++x)
+            if (CityGen::isBuildable(terr, x, y)) ++n;
+    return n;
+}
+
+bool Game::blockHasContent(int bx, int by) const {
+    int x0, y0, x1, y1; blockBounds(bx, by, x0, y0, x1, y1);
+    for (int y = y0; y <= y1; ++y)
+        for (int x = x0; x <= x1; ++x) {
+            Cell c = cell[idx(x, y)];
+            if (c == Cell::ZoneR || c == Cell::ZoneC || c == Cell::ZoneI || c == Cell::Building) return true;
+        }
     return false;
+}
+
+void Game::clearTile(int x, int y) {
+    int i = idx(x, y);
+    if (cell[i] == Cell::Building) removeBuildingAt(x, y); // also clears footprint
+    else { cell[i] = Cell::Empty; growTimer[i] = 0; }
 }
 
 bool Game::fitZone(int x, int y, int fw, int fh, Cell zone) const {
@@ -67,40 +89,47 @@ bool Game::fitZone(int x, int y, int fw, int fh, Cell zone) const {
     return true;
 }
 
-bool Game::apply(Tool tool, int x, int y, const char** msg) {
-    if (msg) *msg = nullptr;
-    if (!inBounds(x, y)) return false;
+// Lay a gutter road cell if the terrain allows and nothing built sits there.
+void Game::layGutter(int x, int y) {
+    if (!CityGen::isBuildable(terr, x, y)) return;
     int i = idx(x, y);
-    Cell c = cell[i];
+    if (cell[i] == Cell::Building) return;     // don't pave over a building
+    if (cell[i] == Cell::Empty || cell[i] == Cell::Road) cell[i] = Cell::Road;
+}
+
+bool Game::applyBlock(Tool tool, int bx, int by, const char** msg) {
+    if (msg) *msg = nullptr;
+    if (bx < 0 || by < 0 || bx >= blocksX() || by >= blocksY()) return false;
+    int x0, y0, x1, y1; blockBounds(bx, by, x0, y0, x1, y1);
     int cost = costOf(tool);
 
-    // ---- determine intended change + validity ----
     if (tool == Tool::Bulldoze) {
-        if (c == Cell::Empty) return false; // nothing to clear, no charge
+        if (!blockHasContent(bx, by)) return false;        // nothing to clear
         if (coins < cost) { if (msg) *msg = "Fonds insuffisants"; return false; }
-        if (c == Cell::Building) removeBuildingAt(x, y);
-        else { cell[i] = Cell::Empty; growTimer[i] = 0; }
+        for (int y = y0; y <= y1; ++y)
+            for (int x = x0; x <= x1; ++x)
+                if (cell[idx(x, y)] != Cell::Road) clearTile(x, y);
         coins -= cost;
         return true;
     }
 
-    if (tool == Tool::Road) {
-        if (c == Cell::Road) return false;                 // already road
-        if (c == Cell::Building) { if (msg) *msg = "Demolir d'abord"; return false; }
-        if (!CityGen::isBuildable(terr, x, y)) { if (msg) *msg = "Terrain non constructible"; return false; }
-        if (coins < cost) { if (msg) *msg = "Fonds insuffisants"; return false; }
-        cell[i] = Cell::Road; growTimer[i] = 0;
-        coins -= cost;
-        return true;
-    }
-
-    // zoning tools
+    // zoning a lot
     Cell z = zoneOfTool(tool);
-    if (c == z) return false;                              // already this zone
-    if (c == Cell::Building) { if (msg) *msg = "Demolir d'abord"; return false; }
-    if (!CityGen::isBuildable(terr, x, y)) { if (msg) *msg = "Terrain non constructible"; return false; }
+    if (blockBuildable(bx, by) == 0) { if (msg) *msg = "Lot non constructible"; return false; }
     if (coins < cost) { if (msg) *msg = "Fonds insuffisants"; return false; }
-    cell[i] = z; growTimer[i] = 0;
+
+    // auto-lay the gutter roads around the lot (shared with neighbours)
+    for (int x = x0 - 1; x <= x1 + 1; ++x) { layGutter(x, y0 - 1); layGutter(x, y1 + 1); }
+    for (int y = y0 - 1; y <= y1 + 1; ++y) { layGutter(x0 - 1, y); layGutter(x1 + 1, y); }
+
+    // fill the lot with the zone (re-zoning clears any prior buildings)
+    for (int y = y0; y <= y1; ++y)
+        for (int x = x0; x <= x1; ++x) {
+            if (!CityGen::isBuildable(terr, x, y)) continue;
+            int i = idx(x, y);
+            if (cell[i] == Cell::Building) clearTile(x, y);
+            cell[i] = z; growTimer[i] = 0;
+        }
     coins -= cost;
     return true;
 }
@@ -156,13 +185,12 @@ void Game::recomputeEra() {
 
 void Game::update(float dt) {
     const int W = terr.W, H = terr.H;
-    // development: zoned tiles next to a road mature and build
+    // development: zoned tiles mature into buildings (lots are road-bounded by design)
     for (int y = 0; y < H; ++y)
         for (int x = 0; x < W; ++x) {
             int i = idx(x, y);
             Cell c = cell[i];
             if (c != Cell::ZoneR && c != Cell::ZoneC && c != Cell::ZoneI) continue;
-            if (!roadAdjacent(x, y)) continue;
             growTimer[i] += dt;
             if (growTimer[i] >= GC::GROW_DELAY) developTile(x, y);
         }

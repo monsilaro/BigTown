@@ -4,20 +4,22 @@ Phase 3 implemented in `game/`, then **turned into a real playable game** (user 
 the passive timeline visualizer became a **zoning city-builder**. The renderer + building specs are
 reused; the era tier ramp is now an *earned* reward instead of a scrubbed timeline.
 
-## Now a game (city-builder)
-- **Loop**: paint roads + R/C/I zones with the mouse → zoned tiles next to a road **develop** into
-  buildings → **coins/income** gate growth → **population unlocks the eras** (Age I flat → Age IV
-  dusk skyline) → **goal**: reach Age IV Métropole (pop ≥ 2000), then endless.
-- **Files**: `Game.h/.cpp` (grid/tools/economy/develop/eras/save-load), `GameConfig.h` (tunables),
-  `CityGen` split into `genTerrain` + public building factory (`specFor`/`makeTall`/`Rng`),
-  `CityRender::renderGame` (terrain → roads → zone overlays → developed buildings at era tier →
-  ambiance), `main.cpp` interactive loop (tools 1-5, drag-build, toolbar, HUD, F5/F9 save/load,
-  Space pause, win banner), `game_test.cpp` headless.
-- **Controls**: `1` Route · `2` Resid · `3` Comm · `4` Indus · `5` Démolir · left-click/drag build ·
+## Now a game (clickable-lot city-builder)
+- **Loop**: the map is a grid of **lots** (3×3 tiles + road gutters). Pick a zone (R/C/I) and
+  **click a lot** to claim it — roads lay themselves around it, the lot develops into buildings.
+  No tile-by-tile painting. **Coins/income** gate growth → **population unlocks the eras** (Age I
+  flat → Age IV dusk skyline) → **goal**: reach Age IV Métropole (pop ≥ 2000), then endless.
+- **Files**: `Game.h/.cpp` (lot grid, `applyBlock`, economy, develop, eras, save-load),
+  `GameConfig.h` (`BLK`/`BLK_STRIDE`, lot costs), `CityGen` split (`genTerrain` + public factory
+  `specFor`/`makeTall`/`Rng`), `CityRender::renderGame` (terrain → roads → zone overlays →
+  claimable-lot grid → developed buildings at era tier → ambiance), `main.cpp` interactive loop
+  (tools 1-4, click/drag lots, hovered-lot highlight, toolbar, HUD, F5/F9, pause, win banner),
+  `game_test.cpp` headless.
+- **Controls**: `1` Resid · `2` Comm · `3` Indus · `4` Démolir · left-click a lot (drag over several) ·
   `F5`/`F9` save/load · `Space` pause.
-- **Verified**: `gametest` PASS (develop → 420 buildings, pop 6674, income 1399/s, era 3, bulldoze +
-  save/load roundtrip). `game --shot` → `docs/screenshots/game-age{1..4}.png` (same city, the 4 earned
-  render tiers). Live loop stable. Phase-1 `simtest` still PASS.
+- **Verified**: `gametest` PASS (claim 93 lots → 403 buildings, pop 6640, income 1267/s, era 3,
+  bulldoze-by-lot + save/load roundtrip). `game --shot` → `docs/screenshots/game-age{1..4}.png`
+  (same lot-city, the 4 earned render tiers). Live loop stable. Phase-1 `simtest` still PASS.
 
 ---
 
