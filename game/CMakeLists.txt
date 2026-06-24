@@ -17,18 +17,17 @@ FetchContent_Declare(
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(raylib)
 
+# Phase 3 "Ville Vivante" — the city-growth visualizer is the game runtime now.
 add_executable(game
   src/main.cpp
-  src/World.cpp
-  src/TextureGen.cpp
-  src/Pathfind.cpp
-  src/Buildings.cpp
-  src/Citizens.cpp
+  src/CityGen.cpp
+  src/CityRender.cpp
 )
 target_include_directories(game PRIVATE external src)
 target_link_libraries(game PRIVATE raylib)
 
-# Headless simulation test (no window): proves the A* harvest->deposit loop.
+# Headless simulation test (no window): Phase-1 A* harvest->deposit regression.
+# (Phase-1 sources are kept and still exercised here even though `game` no longer runs them.)
 add_executable(simtest
   src/sim_test.cpp
   src/World.cpp

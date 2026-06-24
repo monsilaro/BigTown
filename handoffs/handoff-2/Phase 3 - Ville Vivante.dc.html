@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #101316; }
+  * { box-sizing: border-box; }
+  ::selection { background: #6fa94b; color: #0e1013; }
+  input[type=range].p3 { -webkit-appearance:none; appearance:none; height:5px; border-radius:3px; background:#3A4048; outline:none; }
+  input[type=range].p3::-webkit-slider-thumb { -webkit-appearance:none; width:15px; height:15px; border-radius:50%; background:#E7D9A8; cursor:pointer; box-shadow:0 0 0 3px rgba(212,169,58,0.3); }
+  input[type=range].p3::-moz-range-thumb { width:15px; height:15px; border:none; border-radius:50%; background:#E7D9A8; cursor:pointer; }
+</style>
+</helmet>
+
+<div style="max-width:1280px; margin:0 auto; padding:44px 36px 80px; font-family:'Space Grotesk',system-ui,sans-serif; color:#E7EBEE; background:#101316; position:relative;">
+
+  <header style="padding-bottom:24px; border-bottom:1px solid #262C33; margin-bottom:36px;">
+    <div style="font-family:'Silkscreen',monospace; font-size:11px; letter-spacing:2.5px; color:#D4A93A; text-transform:uppercase; margin-bottom:14px;">City Builder · Phase 3 · Ville vivante</div>
+    <h1 style="font-size:40px; font-weight:700; margin:0; letter-spacing:-0.02em; line-height:1.02;">La ville s'auto-construit — et embellit à chaque âge</h1>
+    <p style="font-size:15px; color:#8B949E; margin:12px 0 0; max-width:760px; line-height:1.5;">Routes qui s'étendent en anneaux, quartiers qui se spécialisent, gratte-ciels qui montent au final. Et surtout : <span style="color:#E7D9A8;">le moteur de rendu monte d'un palier à chaque âge</span> — l'Âge I garde le pixel plat actuel, l'Âge IV vise le crépuscule cinématique.</p>
+  </header>
+
+  <!-- HERO : animated growing city -->
+  <section style="margin-bottom:18px;">
+    <div style="position:relative; width:1044px; max-width:100%; margin:0 auto; border:1px solid #262C33; border-radius:14px; overflow:hidden; background:#0A0C0E;">
+      <canvas id="hero-canvas" width="1044" height="576" style="display:block; width:100%; height:auto; image-rendering:pixelated;"></canvas>
+
+      <!-- top-left era -->
+      <div style="position:absolute; top:14px; left:14px; background:rgba(10,12,14,0.78); border:1px solid #2C333B; border-radius:10px; padding:12px 14px; backdrop-filter:blur(5px); min-width:212px;">
+        <div style="display:flex; align-items:center; gap:9px; margin-bottom:9px;"><span id="hud-eradot" style="width:10px; height:10px; border-radius:3px; background:#6FA94B;"></span><span id="hud-era" style="font-family:'Silkscreen',monospace; font-size:12px; color:#E7EBEE;">Âge I · Campement</span></div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-family:'JetBrains Mono',monospace; font-size:9.5px; color:#8B949E;">RENDU</span>
+          <div id="hud-tier" style="display:flex; gap:4px;">
+            <span style="width:22px; height:5px; border-radius:2px; background:#6FA94B;"></span>
+            <span style="width:22px; height:5px; border-radius:2px; background:#2C333B;"></span>
+            <span style="width:22px; height:5px; border-radius:2px; background:#2C333B;"></span>
+            <span style="width:22px; height:5px; border-radius:2px; background:#2C333B;"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- top-right counters -->
+      <div style="position:absolute; top:14px; right:14px; background:rgba(10,12,14,0.78); border:1px solid #2C333B; border-radius:10px; padding:10px 14px; backdrop-filter:blur(5px); display:flex; gap:18px; font-family:'JetBrains Mono',monospace;">
+        <div style="text-align:right;"><div style="font-size:9.5px; color:#8B949E;">POPULATION</div><div id="hud-pop" style="font-size:15px; font-weight:600;">0</div></div>
+        <div style="text-align:right;"><div style="font-size:9.5px; color:#8B949E;">BÂTIMENTS</div><div id="hud-build" style="font-size:15px; font-weight:600;">0</div></div>
+        <div style="text-align:right;"><div style="font-size:9.5px; color:#8B949E;">PIÈCES</div><div id="hud-coins" style="font-size:15px; font-weight:600; color:#E7D9A8;">0</div></div>
+      </div>
+
+      <!-- controls -->
+      <div style="position:absolute; left:0; right:0; bottom:0; background:linear-gradient(180deg, transparent, rgba(10,12,14,0.86) 40%); padding:30px 18px 14px; display:flex; align-items:center; gap:14px;">
+        <div id="p3-play" style="cursor:pointer; width:38px; height:38px; flex-shrink:0; border-radius:50%; background:#6FA94B; color:#0E1013; display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:700;">❚❚</div>
+        <input id="p3-range" class="p3" type="range" min="0" max="1000" value="0" style="flex:1;">
+        <div id="p3-replay" style="cursor:pointer; font-family:'JetBrains Mono',monospace; font-size:12px; color:#C3CAD1; background:rgba(40,46,54,0.8); border:1px solid #3A4048; border-radius:7px; padding:8px 12px;">↻ Rejouer</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:18px; justify-content:center; margin-top:14px; flex-wrap:wrap;">
+      <span style="font-size:12px; color:#8B949E;"><span style="color:#5E8CC4;">●</span> Les routes s'étendent en anneaux</span>
+      <span style="font-size:12px; color:#8B949E;"><span style="color:#C77F4A;">●</span> Les quartiers se spécialisent</span>
+      <span style="font-size:12px; color:#8B949E;"><span style="color:#D4A93A;">●</span> Le skyline monte au dernier âge</span>
+      <span style="font-size:12px; color:#8B949E;"><span style="color:#9CE0A0;">●</span> Le rendu gagne en fidélité</span>
+    </div>
+  </section>
+
+  <!-- COMPARISON : same city, 4 render tiers -->
+  <section style="margin:48px 0;">
+    <div style="font-family:'Silkscreen',monospace; font-size:11px; letter-spacing:2px; color:#D4A93A; text-transform:uppercase; margin-bottom:12px;">La même ville · 4 âges de rendu</div>
+    <h2 style="font-size:24px; font-weight:600; margin:0 0 4px; letter-spacing:-0.01em;">Le style monte avec les âges</h2>
+    <p style="font-size:14px; color:#8B949E; margin:0 0 22px; max-width:760px; line-height:1.5;">Exactement la même ville, le même code — seul le palier de rendu change. La fidélité visuelle devient une récompense de progression.</p>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:14px;">
+
+      <div style="background:#16191D; border:1px solid #262C33; border-radius:12px; overflow:hidden;">
+        <canvas id="cmp-1" width="336" height="238" style="display:block; width:100%; height:auto; image-rendering:pixelated; border-bottom:1px solid #262C33;"></canvas>
+        <div style="padding:14px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px;"><span style="font-family:'Silkscreen',monospace; font-size:11px; color:#6FA94B;">I</span><span style="font-weight:600; font-size:14px;">Pixel plat</span></div>
+          <div style="font-size:11.5px; color:#8B949E; line-height:1.45;">Le look actuel. Tuiles plates, bruit de valeur, lecture claire de haut.</div>
+        </div>
+      </div>
+
+      <div style="background:#16191D; border:1px solid #262C33; border-radius:12px; overflow:hidden;">
+        <canvas id="cmp-2" width="336" height="238" style="display:block; width:100%; height:auto; image-rendering:pixelated; border-bottom:1px solid #262C33;"></canvas>
+        <div style="padding:14px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px;"><span style="font-family:'Silkscreen',monospace; font-size:11px; color:#5E8CC4;">II</span><span style="font-weight:600; font-size:14px;">Volume + ombres</span></div>
+          <div style="font-size:11.5px; color:#8B949E; line-height:1.45;">Extrusion 2.5D légère, ombres douces, cheminées, palette plus chaude.</div>
+        </div>
+      </div>
+
+      <div style="background:#16191D; border:1px solid #262C33; border-radius:12px; overflow:hidden;">
+        <canvas id="cmp-3" width="336" height="238" style="display:block; width:100%; height:auto; image-rendering:pixelated; border-bottom:1px solid #262C33;"></canvas>
+        <div style="padding:14px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px;"><span style="font-family:'Silkscreen',monospace; font-size:11px; color:#D4A93A;">III</span><span style="font-weight:600; font-size:14px;">Lumières + rues</span></div>
+          <div style="font-size:11.5px; color:#8B949E; line-height:1.45;">Fenêtres éclairées, ombres directionnelles, voirie détaillée, vignette.</div>
+        </div>
+      </div>
+
+      <div style="background:#16191D; border:1px solid #262C33; border-radius:12px; overflow:hidden;">
+        <canvas id="cmp-4" width="336" height="238" style="display:block; width:100%; height:auto; image-rendering:pixelated; border-bottom:1px solid #262C33;"></canvas>
+        <div style="padding:14px;">
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px;"><span style="font-family:'Silkscreen',monospace; font-size:11px; color:#E0894A;">IV</span><span style="font-weight:600; font-size:14px;">Crépuscule ciné</span></div>
+          <div style="font-size:11.5px; color:#8B949E; line-height:1.45;">Skyline, vitres qui rayonnent, fumées, lumière de fin de jour, bloom.</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- TECHNIQUES -->
+  <section>
+    <div style="font-family:'Silkscreen',monospace; font-size:11px; letter-spacing:2px; color:#D4A93A; text-transform:uppercase; margin-bottom:12px;">Ce qui s'ajoute à chaque palier</div>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:14px;">
+      <div style="background:#16191D; border:1px solid #262C33; border-left:3px solid #6FA94B; border-radius:10px; padding:18px;">
+        <div style="font-weight:600; font-size:14px; margin-bottom:10px;">Âge I — Base</div>
+        <div style="font-size:12.5px; color:#9BA3AC; line-height:1.7;">Tuiles plates · bruit de valeur · silhouettes carrées · aucune ombre. <span style="color:#6A727B;">Performant, lisible, charmant.</span></div>
+      </div>
+      <div style="background:#16191D; border:1px solid #262C33; border-left:3px solid #5E8CC4; border-radius:10px; padding:18px;">
+        <div style="font-weight:600; font-size:14px; margin-bottom:10px;">Âge II — Volume</div>
+        <div style="font-size:12.5px; color:#9BA3AC; line-height:1.7;">Extrusion façade 2.5D · ombre portée douce · ridge éclairé · props (cheminées, fumée).</div>
+      </div>
+      <div style="background:#16191D; border:1px solid #262C33; border-left:3px solid #D4A93A; border-radius:10px; padding:18px;">
+        <div style="font-weight:600; font-size:14px; margin-bottom:10px;">Âge III — Lumière</div>
+        <div style="font-size:12.5px; color:#9BA3AC; line-height:1.7;">Fenêtres éclairées · ombres directionnelles · rues marquées + arbres · vignette · contraste.</div>
+      </div>
+      <div style="background:#16191D; border:1px solid #262C33; border-left:3px solid #E0894A; border-radius:10px; padding:18px;">
+        <div style="font-weight:600; font-size:14px; margin-bottom:10px;">Âge IV — Cinéma</div>
+        <div style="font-size:12.5px; color:#9BA3AC; line-height:1.7;">Tours de verre/or · bloom des vitres · rim-light · fumées animées · ambiance crépuscule.</div>
+      </div>
+    </div>
+    <p style="font-size:12.5px; color:#6A727B; margin:18px 0 0; font-style:italic;">Le monde (positions, hauteurs) est identique aux 4 paliers — seul le rendu change. Côté raylib : un même atlas + des passes de post-process activées selon l'âge atteint.</p>
+  </section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:1500}}">
+class Component extends DCLogic {
+  mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  hash(x, y, s) { let h = (x | 0) * 374761393 + (y | 0) * 668265263 + (s | 0) * 1442695040; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+  vnoise(x, y, s) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf); const a = this.hash(xi, yi, s), b = this.hash(xi + 1, yi, s), c = this.hash(xi, yi + 1, s), d = this.hash(xi + 1, yi + 1, s); return a * (1 - u) * (1 - v) + b * u * (1 - v) + c * (1 - u) * v + d * u * v; }
+  cl(v) { return v < 0 ? 0 : v > 255 ? 255 : v | 0; }
+  rgb(a) { return 'rgb(' + this.cl(a[0]) + ',' + this.cl(a[1]) + ',' + this.cl(a[2]) + ')'; }
+  jit(a, r, amp) { const j = (r() - 0.5) * 2 * amp; return [a[0] + j, a[1] + j, a[2] + j]; }
+  frac(v) { return v - Math.floor(v); }
+
+  NF() { return { water: [34, 70, 116], grass: [82, 126, 98], dirt: [104, 98, 88], canopy: [40, 88, 74], trunk: [70, 60, 54] }; }
+  terrainColor(type, gx, gy) {
+    const T = this.NF(), lx = ((gx % 18) + 18) % 18, ly = ((gy % 18) + 18) % 18, tx = Math.floor(gx / 18), ty = Math.floor(gy / 18);
+    let r, g, b;
+    const bj = (base, amp) => { const n = this.vnoise(gx * 0.13, gy * 0.13, 11), j = (n - 0.5) * 2 * amp; let R = base[0] + j, G = base[1] + j, B = base[2] + j; const sp = this.vnoise(gx * 0.85, gy * 0.85, 7); if (sp < 0.07) { R -= 20; G -= 20; B -= 10; } return [R, G, B]; };
+    if (type === 'water') { r = T.water[0]; g = T.water[1]; b = T.water[2]; const n = this.vnoise(gx * 0.15, gy * 0.15, 11), j = (n - 0.5) * 2 * 10; r += j; g += j; b += j; if (this.vnoise(gx * 0.22, gy * 0.16, 5) > 0.72) { r += 20; g += 28; b += 32; } return [this.cl(r), this.cl(g), this.cl(b)]; }
+    if (type === 'dirt') { [r, g, b] = bj(T.dirt, 13); return [this.cl(r), this.cl(g), this.cl(b)]; }
+    if (type === 'forest') { [r, g, b] = bj(T.grass, 13); const cx = 9, cy = 9, dist = Math.hypot(lx - cx, ly - cy), rad = 6 + (this.vnoise(gx * 0.5, gy * 0.5, 3) - 0.5) * 3; if (dist < rad) { const cn = this.vnoise(gx * 0.3, gy * 0.3, 9), cj = (cn - 0.5) * 2 * 10; r = T.canopy[0] + cj; g = T.canopy[1] + cj; b = T.canopy[2] + cj; if (dist > rad - 1.5) { r -= 14; g -= 16; b -= 14; } } return [this.cl(r), this.cl(g), this.cl(b)]; }
+    [r, g, b] = bj(T.grass, 13); return [this.cl(r), this.cl(g), this.cl(b)];
+  }
+
+  zone(x, y, cx, cy, maxD) {
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+    if (d < maxD * 0.16) return 'downtown';
+    if (d > maxD * 0.62) return 'agri';
+    if (ang > -0.5 && ang < 0.8 && d < maxD * 0.58) return 'indus';
+    return 'resid';
+  }
+
+  specFor(dist, r) {
+    const pick = arr => arr[Math.floor(r() * arr.length)];
+    if (dist === 'downtown') {
+      const fin = r() < 0.5, fp = pick([[2, 2], [3, 3], [2, 3]]);
+      return { fw: fp[0], fh: fp[1], height: 34 + r() * 50 + fp[0] * 4, roof: this.jit(fin ? [196, 168, 86] : [74, 100, 128], r, 10), wall: fin ? [66, 60, 48] : [54, 66, 84], winCol: [244, 214, 130], cap: 24, prop: r() < 0.5 ? 'antenna' : null, win: true };
+    }
+    if (dist === 'indus') {
+      const fp = pick([[2, 3], [3, 2], [3, 3], [2, 2]]);
+      return { fw: fp[0], fh: fp[1], height: 16 + r() * 10, roof: this.jit(pick([[100, 104, 112], [122, 92, 78], [108, 110, 116]]), r, 10), wall: [82, 86, 92], winCol: [188, 196, 150], cap: 0, prop: 'stack', win: true };
+    }
+    if (dist === 'barn') return { fw: r() < 0.5 ? 2 : 1, fh: 1, height: 12, roof: this.jit([150, 62, 50], r, 10), wall: [120, 96, 70], winCol: [232, 200, 120], cap: 0, prop: null, win: false };
+    const fp = pick([[1, 1], [2, 1], [1, 2], [2, 2], [2, 2]]);
+    return { fw: fp[0], fh: fp[1], height: 13 + r() * 13, roof: this.jit(pick([[176, 87, 60], [79, 111, 156], [150, 100, 72], [112, 122, 136], [126, 144, 98], [156, 120, 80]]), r, 9), wall: [104, 108, 116], winCol: [234, 202, 124], cap: 5, prop: r() < 0.45 ? 'chimney' : null, win: true };
+  }
+
+  gen(seed, W, H, TS, cap) {
+    const r = this.mulberry(seed), cx = W >> 1, cy = H >> 1, maxD = Math.hypot(cx, cy);
+    const terr = new Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let t = 'grass';
+      const lake = Math.hypot(x - W * 0.12, y - H * 0.2) < W * 0.1 + (this.vnoise(x * 0.3, y * 0.3, 2) - 0.5) * 3;
+      const harbor = x > W * 0.84 && y > H * 0.72;
+      if (lake || harbor) t = 'water';
+      else { const d = Math.hypot(x - cx, y - cy); if (d > maxD * 0.66 && this.vnoise(x * 0.3, y * 0.3, 5) > 0.5) t = 'forest'; }
+      terr[y * W + x] = t;
+    }
+    const buildable = (x, y) => x >= 0 && y >= 0 && x < W && y < H && (terr[y * W + x] === 'grass' || terr[y * W + x] === 'dirt');
+    // roads
+    const xs = [cx], ys = [cy]; let p = cx; while (p > 2) { p -= 3 + Math.floor(r() * 4); xs.push(p); } p = cx; while (p < W - 2) { p += 3 + Math.floor(r() * 4); xs.push(p); } p = cy; while (p > 2) { p -= 3 + Math.floor(r() * 4); ys.push(p); } p = cy; while (p < H - 2) { p += 3 + Math.floor(r() * 4); ys.push(p); }
+    const road = new Uint8Array(W * H), roads = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const d = Math.max(Math.abs(x - cx), Math.abs(y - cy));
+      if (d > maxD * cap) continue;
+      const isV = xs.includes(x), isH = ys.includes(y);
+      if ((isV || isH) && buildable(x, y)) { road[y * W + x] = 1; roads.push({ x, y, tBorn: (Math.hypot(x - cx, y - cy) / maxD) * 0.78 + r() * 0.04, av: (x === cx || y === cy), dir: isV ? 'v' : 'h' }); }
+    }
+    // builds / fields / trees
+    const occ = new Uint8Array(W * H), builds = [], fields = [], trees = [];
+    const tiles = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (buildable(x, y) && !road[y * W + x]) tiles.push([x, y, Math.hypot(x - cx, y - cy)]);
+    tiles.sort((a, b) => a[2] - b[2]);
+    const nearRoad = (x, y) => road[y * W + (x - 1)] || road[y * W + (x + 1)] || road[(y - 1) * W + x] || road[(y + 1) * W + x];
+    for (const tl of tiles) {
+      const x = tl[0], y = tl[1], d = tl[2]; if (occ[y * W + x]) continue;
+      const z = this.zone(x, y, cx, cy, maxD);
+      const tb0 = (d / maxD) * 0.74 + 0.03 + r() * 0.05;
+      if (z === 'agri') {
+        if (!nearRoad(x, y) && r() < 0.5) { fields.push({ x, y, tBorn: tb0, kind: 'field' }); occ[y * W + x] = 1; continue; }
+        if (nearRoad(x, y) && r() < 0.14) { const sp = this.specFor('barn', r); if (this.fits(x, y, sp.fw, sp.fh, buildable, road, occ, W)) { this.place(x, y, sp.fw, sp.fh, occ, W); builds.push(this.mkB(x, y, sp, tb0, TS)); continue; } }
+        fields.push({ x, y, tBorn: tb0, kind: 'field' }); occ[y * W + x] = 1; continue;
+      }
+      if (!nearRoad(x, y)) { if ((z === 'resid' || z === 'downtown') && r() < 0.05) { trees.push({ x, y, tBorn: tb0, kind: 'tree' }); occ[y * W + x] = 1; } continue; }
+      let sp = this.specFor(z, r);
+      if (!this.fits(x, y, sp.fw, sp.fh, buildable, road, occ, W)) { sp.fw = 1; sp.fh = 1; if (!this.fits(x, y, 1, 1, buildable, road, occ, W)) continue; }
+      this.place(x, y, sp.fw, sp.fh, occ, W);
+      let tb = tb0;
+      if (z === 'downtown') tb = 0.72 + r() * 0.25;
+      else if (z === 'indus') tb = Math.max(tb0, 0.42 + r() * 0.18);
+      builds.push(this.mkB(x, y, sp, tb, TS));
+    }
+    // tall list
+    const tall = builds.concat(trees).sort((a, b) => a.baseY - b.baseY);
+    // bake terrain
+    const tc = document.createElement('canvas'); tc.width = W * TS; tc.height = H * TS; const tctx = tc.getContext('2d'); const img = tctx.createImageData(W * TS, H * TS);
+    for (let py = 0; py < H * TS; py++) for (let px = 0; px < W * TS; px++) { const ty = (py / TS) | 0, tx = (px / TS) | 0; const col = this.terrainColor(terr[ty * W + tx], px, py); const i = (py * W * TS + px) * 4; img.data[i] = col[0]; img.data[i + 1] = col[1]; img.data[i + 2] = col[2]; img.data[i + 3] = 255; }
+    tctx.putImageData(img, 0, 0);
+    return { W, H, TS, terrain: tc, roads, fields, tall, cx, cy };
+  }
+  fits(x, y, fw, fh, buildable, road, occ, W) { for (let dy = 0; dy < fh; dy++) for (let dx = 0; dx < fw; dx++) { const xx = x + dx, yy = y + dy; if (!buildable(xx, yy) || road[yy * W + xx] || occ[yy * W + xx]) return false; } return true; }
+  place(x, y, fw, fh, occ, W) { for (let dy = 0; dy < fh; dy++) for (let dx = 0; dx < fw; dx++) occ[(y + dy) * W + (x + dx)] = 1; }
+  mkB(x, y, sp, tb, TS) { return { kind: 'b', x, y, fw: sp.fw, fh: sp.fh, height: sp.height, roof: sp.roof, wall: sp.wall, winCol: sp.winCol, cap: sp.cap, prop: sp.prop, win: sp.win, tBorn: Math.min(tb, 0.98), baseY: (y + sp.fh) * TS }; }
+
+  circle(ctx, x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); }
+
+  pop(t, tb) { const a = (t - tb) / 0.05; return a <= 0 ? 0 : a >= 1 ? 1 : 1 - Math.pow(1 - a, 3); }
+
+  drawBuilding(ctx, px, py, w, hT, b, k, tier, now) {
+    const em = Math.max(0, (tier - 1) / 3), extr = b.height * em * k;
+    if (tier >= 1.6 && k > 0) { const sl = 2 + em * 9; ctx.fillStyle = 'rgba(0,0,0,' + (0.1 + em * 0.13) + ')'; ctx.fillRect(px + sl, py + sl, w, hT); }
+    if (extr > 2) {
+      ctx.fillStyle = this.rgb(b.wall); ctx.fillRect(px, py + hT - extr, w, extr);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(px, py + hT - extr * 0.42, w, extr * 0.42);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(px, py + hT - extr, w, 1);
+      if (tier >= 2.6 && extr > 10 && b.win) {
+        const glow = tier >= 3.5;
+        for (let yy = py + hT - extr + 4; yy < py + hT - 3; yy += 6) for (let xx = px + 3; xx < px + w - 3; xx += 5) {
+          const lit = this.frac(Math.sin(xx * 12.9 + yy * 4.7) * 437) > (tier >= 3.6 ? 0.32 : 0.55);
+          if (glow && lit) { ctx.fillStyle = 'rgba(' + b.winCol[0] + ',' + b.winCol[1] + ',' + b.winCol[2] + ',0.35)'; ctx.fillRect(xx - 1.5, yy - 1.5, 5, 6); }
+          ctx.fillStyle = lit ? this.rgb(b.winCol) : 'rgba(18,22,30,0.55)'; ctx.fillRect(xx, yy, 2, 3);
+        }
+      }
+    }
+    const ry = py - extr;
+    ctx.fillStyle = this.rgb(b.roof); ctx.fillRect(px, ry, w, hT);
+    if (tier < 1.5) { for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(0,0,0,0.10)'; ctx.fillRect(px + 1 + ((b.x * 7 + i * 5) % (w - 2)), ry + 1 + ((b.y * 5 + i * 3) % (hT - 2)), 1, 1); } }
+    ctx.fillStyle = this.rgb([b.roof[0] + 22, b.roof[1] + 22, b.roof[2] + 20]); ctx.fillRect(px, ry + (hT >> 1), w, 1);
+    ctx.strokeStyle = this.rgb([b.roof[0] - 30, b.roof[1] - 28, b.roof[2] - 24]); ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, ry + 0.5, w - 1, hT - 1);
+    if (tier >= 3.4) { ctx.fillStyle = 'rgba(255,224,170,0.16)'; ctx.fillRect(px, ry, w, 1); ctx.fillRect(px, ry, 1, hT); }
+    // props
+    if (b.prop === 'stack' && tier >= 1.8) { const sx = px + w - 7, sy = ry - 9; ctx.fillStyle = '#36363c'; ctx.fillRect(sx, sy, 4, 11); if (tier >= 2.2) { const dr = this.frac(now * 0.0006 + b.x * 0.3); for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(206,206,212,' + (0.4 - i * 0.11) + ')'; this.circle(ctx, sx + 2, sy - 4 - i * 6 - dr * 6, 3 + i); } } }
+    else if (b.prop === 'chimney' && tier >= 1.8) { ctx.fillStyle = this.rgb([b.roof[0] - 30, b.roof[1] - 28, b.roof[2] - 24]); ctx.fillRect(px + 4, ry - 4, 3, 4); if (tier >= 2.4) { ctx.fillStyle = 'rgba(212,212,216,0.5)'; this.circle(ctx, px + 5, ry - 7, 2); } }
+    else if (b.prop === 'antenna' && tier >= 2.6) { const ax = px + (w >> 1); ctx.fillStyle = '#9a9aa6'; ctx.fillRect(ax, ry - 12, 1, 12); const blink = Math.sin(now * 0.005 + b.x) > 0; if (tier >= 3.5 && blink) { ctx.fillStyle = 'rgba(255,90,74,0.5)'; this.circle(ctx, ax, ry - 13, 3); } ctx.fillStyle = blink ? '#ff5a4a' : '#5a2424'; ctx.fillRect(ax, ry - 13, 1, 2); }
+  }
+
+  drawTree(ctx, px, py, k, tier, now) { if (k <= 0) return; const cx = px + 9, cy = py + 9; if (tier >= 1.8) { ctx.fillStyle = 'rgba(0,0,0,0.14)'; this.circle(ctx, cx + 3, cy + 4, 6 * k); } ctx.fillStyle = '#4a3a2c'; ctx.fillRect(cx - 1, cy, 2, 7); const r = 7 * k; ctx.fillStyle = '#356b54'; this.circle(ctx, cx, cy - 1, r); ctx.fillStyle = '#3e7d62'; this.circle(ctx, cx - r * 0.3, cy - 1 - r * 0.3, r * 0.6); if (tier >= 3) { ctx.fillStyle = 'rgba(150,210,170,0.3)'; this.circle(ctx, cx - r * 0.4, cy - 1 - r * 0.4, r * 0.3); } }
+
+  drawRoad(ctx, r, TS, tier) {
+    const px = r.x * TS, py = r.y * TS;
+    ctx.fillStyle = tier >= 3 ? '#474b52' : '#4d5158'; ctx.fillRect(px, py, TS, TS);
+    if (tier >= 2) { ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(px, py, TS, 1); ctx.fillRect(px, py, 1, TS); if (r.av) { ctx.fillStyle = 'rgba(206,180,90,0.7)'; if (r.dir === 'v') ctx.fillRect(px + (TS >> 1), py + 3, 1, TS - 6); else ctx.fillRect(px + 3, py + (TS >> 1), TS - 6, 1); } }
+  }
+  drawField(ctx, f, TS, tier) { const px = f.x * TS, py = f.y * TS; ctx.fillStyle = '#7c8a4e'; ctx.fillRect(px, py, TS, TS); ctx.fillStyle = '#6a7742'; for (let y = py + 2; y < py + TS; y += 3) ctx.fillRect(px + 1, y, TS - 2, 1); if (tier >= 3) { ctx.fillStyle = '#94a45e'; for (let y = py + 1; y < py + TS; y += 3) ctx.fillRect(px + 1, y, TS - 2, 1); } }
+
+  ambiance(ctx, tier, W, H) {
+    const cw = ctx.canvas.width, ch = ctx.canvas.height;
+    if (tier < 1.8) { ctx.fillStyle = 'rgba(124,128,132,' + (0.14 * (1.8 - tier) / 0.8) + ')'; ctx.fillRect(0, 0, cw, ch); }
+    if (tier >= 2.8) { const g = ctx.createRadialGradient(cw / 2, ch * 0.45, ch * 0.25, cw / 2, ch * 0.5, ch * 0.8); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + (0.14 + (tier - 2.8) * 0.18) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, cw, ch); }
+    if (tier >= 3.3) { const w = (tier - 3.3) / 0.7, g2 = ctx.createLinearGradient(0, 0, 0, ch); g2.addColorStop(0, 'rgba(58,40,92,' + (0.14 * w) + ')'); g2.addColorStop(0.55, 'rgba(120,70,110,' + (0.05 * w) + ')'); g2.addColorStop(1, 'rgba(255,168,84,' + (0.08 * w) + ')'); ctx.fillStyle = g2; ctx.fillRect(0, 0, cw, ch); }
+  }
+
+  render(canvas, world, t, tier, now) {
+    const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(world.terrain, 0, 0);
+    const TS = world.TS;
+    for (const f of world.fields) if (f.tBorn <= t) this.drawField(ctx, f, TS, tier);
+    for (const r of world.roads) if (r.tBorn <= t) this.drawRoad(ctx, r, TS, tier);
+    for (const o of world.tall) { if (o.tBorn > t) continue; const k = this.pop(t, o.tBorn); if (o.kind === 'tree') this.drawTree(ctx, o.x * TS, o.y * TS, k, tier, now); else this.drawBuilding(ctx, o.x * TS, o.y * TS, o.fw * TS, o.fh * TS, o, k, tier, now); }
+    this.ambiance(ctx, tier, world.W, world.H);
+  }
+
+  updateHUD(t) {
+    const builds = this.hero.tall.filter(o => o.kind === 'b' && o.tBorn <= t);
+    const pop = builds.reduce((s, b) => s + b.cap, 0);
+    const dt = builds.filter(b => b.cap >= 24).length;
+    const coins = Math.round(t * t * 7200 + dt * 240 + pop * 6);
+    const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    set('hud-pop', pop.toLocaleString('fr-FR')); set('hud-build', builds.length); set('hud-coins', coins.toLocaleString('fr-FR'));
+    const eras = [['Âge I · Campement', '#6FA94B'], ['Âge II · Village', '#5E8CC4'], ['Âge III · Ville', '#D4A93A'], ['Âge IV · Métropole', '#E0894A']];
+    const ei = t < 0.25 ? 0 : t < 0.5 ? 1 : t < 0.75 ? 2 : 3;
+    set('hud-era', eras[ei][0]); const dot = document.getElementById('hud-eradot'); if (dot) dot.style.background = eras[ei][1];
+    const tierEl = document.getElementById('hud-tier'); if (tierEl) [...tierEl.children].forEach((c, i) => { c.style.background = i <= ei ? eras[i][1] : '#2C333B'; });
+  }
+
+  componentDidMount() {
+    if (this._raf) cancelAnimationFrame(this._raf);
+    this.hero = this.gen(7, 58, 32, 18, 0.82);
+    this.town = this.gen(23, 24, 17, 14, 0.95);
+    [1, 2, 3, 4].forEach(tier => { const c = document.getElementById('cmp-' + tier); if (c) this.render(c, this.town, 1, tier, 1200); });
+    this.DUR = 18000;
+    this.t = parseFloat(localStorage.getItem('p3_t') || '0'); if (!(this.t > 0 && this.t < 1)) this.t = 0;
+    this.heroCanvas = document.getElementById('hero-canvas');
+    this.playing = true; this.dragging = false; this.last = performance.now(); this._save = 0;
+    const playBtn = document.getElementById('p3-play'), range = document.getElementById('p3-range'), replay = document.getElementById('p3-replay');
+    const setIcon = () => { if (playBtn) playBtn.textContent = this.playing ? '❚❚' : '▶'; };
+    if (playBtn) playBtn.onclick = () => { if (this.t >= 1 && !this.playing) this.t = 0; this.playing = !this.playing; setIcon(); };
+    if (replay) replay.onclick = () => { this.t = 0; this.playing = true; setIcon(); };
+    if (range) {
+      range.addEventListener('pointerdown', () => { this.dragging = true; this.playing = false; setIcon(); });
+      range.addEventListener('pointerup', () => { this.dragging = false; });
+      range.oninput = () => { this.playing = false; this.t = range.value / 1000; setIcon(); };
+    }
+    const loop = (now) => {
+      const dt = now - this.last; this.last = now;
+      if (this.playing) { this.t += dt / this.DUR; if (this.t >= 1) { this.t = 1; this.playing = false; setIcon(); } }
+      const tier = 1 + 3 * this.t;
+      this.render(this.heroCanvas, this.hero, this.t, tier, now);
+      this.updateHUD(this.t);
+      if (range && !this.dragging) range.value = Math.round(this.t * 1000);
+      this._save += dt; if (this._save > 400) { this._save = 0; try { localStorage.setItem('p3_t', this.t.toFixed(3)); } catch (e) {} }
+      this._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { if (this._raf) cancelAnimationFrame(this._raf); }
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
